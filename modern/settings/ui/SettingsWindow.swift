@@ -13,7 +13,7 @@ public final class JTSettingsWindowFactory: NSObject {
             controller.sceneBridgingOptions = [.toolbars]
         }
         let window = NSWindow(contentViewController: controller)
-        window.title = "Jitouch Settings"
+        window.title = "Jitouch 设置"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.toolbarStyle = .unified
         window.setContentSize(NSSize(width: 780, height: 600))

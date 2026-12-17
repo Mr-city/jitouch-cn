@@ -18,7 +18,7 @@ int main(void) {
             [[JTShortcutRecorderField alloc] initWithFrame:NSZeroRect];
         Assert(!field.hasRecordedShortcut, @"new recorder has no shortcut");
         Assert(field.stringValue.length == 0, @"new recorder is visually empty");
-        Assert([field.placeholderString containsString:@"press a shortcut"],
+        Assert([field.placeholderString containsString:@"按下快捷键"],
                @"new recorder explains how to record");
 
         [field setModifierFlags:0 keyCode:0];

@@ -18,9 +18,9 @@ enum DeviceKind: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .trackpad: return "Trackpad"
-        case .magicMouse: return "Magic Mouse"
-        case .drawing: return "Drawing"
+        case .trackpad: return "触控板"
+        case .magicMouse: return "妙控鼠标"
+        case .drawing: return "手势绘制"
         }
     }
 
@@ -128,35 +128,35 @@ enum AssignmentRules {
     }
 
     static func dragConflictMessage(for gesture: String) -> String {
-        "\(gesture) moves or clicks with the same three fingers macOS uses for dragging. " +
-            "Turn off Three-Finger Drag Protection to enable it."
+        "“\(L10n.gesture(gesture))”使用的三指移动或点击与 macOS 三指拖移冲突。" +
+            "请关闭“三指拖移保护”后再启用。"
     }
 
     static func allApplicationsMessage(for gesture: String) -> String {
-        "\(gesture) is a system-wide trackpad control, so it can only be assigned to All Applications."
+        "“\(L10n.gesture(gesture))”是系统级触控板控制手势，只能分配给“所有应用程序”。"
     }
 
     static func actionTitle(_ action: String) -> String {
-        action == "-" ? "Do Nothing" : action
+        L10n.action(action)
     }
 
     static func describe(command: [String: Any]) -> String {
         let isAction = (command["IsAction"] as? NSNumber)?.boolValue ?? false
         if !isAction {
-            if let name = command["Command"] as? String, !name.isEmpty { return name }
+            if let name = command["Command"] as? String, !name.isEmpty { return L10n.action(name) }
             let flags = (command["ModifierFlags"] as? NSNumber)?.uint64Value ?? 0
             var text = ""
             if flags & CGEventFlags.maskControl.rawValue != 0 { text += "⌃" }
             if flags & CGEventFlags.maskAlternate.rawValue != 0 { text += "⌥" }
             if flags & CGEventFlags.maskShift.rawValue != 0 { text += "⇧" }
             if flags & CGEventFlags.maskCommand.rawValue != 0 { text += "⌘" }
-            return text + "Key \((command["KeyCode"] as? NSNumber)?.intValue ?? 0)"
+            return text + "按键 \((command["KeyCode"] as? NSNumber)?.intValue ?? 0)"
         }
         if let path = command["OpenFilePath"] as? String {
-            return "Open \((path as NSString).lastPathComponent)"
+            return "打开 \((path as NSString).lastPathComponent)"
         }
         if let url = command["OpenURL"] as? String {
-            return "Open \(URL(string: url)?.host ?? url)"
+            return "打开 \(URL(string: url)?.host ?? url)"
         }
         return actionTitle(command["Command"] as? String ?? "(unknown)")
     }

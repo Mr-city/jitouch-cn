@@ -78,12 +78,21 @@ MainActor.assumeIsolated {
     check(!AssignmentRules.requiresAllApplications("Right-Side Volume Scrub", kind: .magicMouse),
           "the global-only rule is trackpad specific")
     check(AssignmentRules.describe(command: ["IsAction": false, "Command": "", "KeyCode": 4,
-                                             "ModifierFlags": CGEventFlags.maskCommand.rawValue]) == "⌘Key 4",
+                                             "ModifierFlags": CGEventFlags.maskCommand.rawValue]) == "⌘按键 4",
           "unnamed shortcuts are described by modifiers and key code")
     check(AssignmentRules.describe(command: ["IsAction": true, "Command": "Open Website",
-                                             "OpenURL": "https://example.com/a"]) == "Open example.com",
+                                             "OpenURL": "https://example.com/a"]) == "打开 example.com",
           "websites are described by host")
-    check(AssignmentRules.actionTitle("-") == "Do Nothing", "the empty action reads as Do Nothing")
+    check(AssignmentRules.actionTitle("-") == "不执行操作", "the empty action reads as Do Nothing")
+    check(AssignmentRules.actionTitle("Previous Tab") == "上一个标签页",
+          "built-in actions are presented in Chinese")
+    check(L10n.gesture("One-Fix Right-Tap") == "单指固定·右侧轻点",
+          "gesture identifiers are presented in Chinese")
+    check(L10n.application("All Applications") == "所有应用程序",
+          "the All Applications group is presented in Chinese")
+    check(L10n.gesture("One-Fix Right-Tap") != "One-Fix Right-Tap" &&
+          L10n.gesture("A") == "A" && L10n.gesture("Unknown-Custom") == "Unknown-Custom",
+          "localization is display-only and falls back for letters and unknown gestures")
     check(DeviceKind.trackpad.builtInActions.contains("Previous Window"),
           "Previous Window is offered as a built-in action")
     check(!DeviceKind.drawing.builtInActions.contains("Left Click"),

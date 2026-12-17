@@ -103,6 +103,9 @@ struct AssignmentEditor: View {
 
     private var isNew: Bool { original == nil }
     private var requiredAction: String? { AssignmentRules.requiredAction(for: gesture, kind: kind) }
+    private var applicationTitle: String {
+        application == .other ? L10n.otherApplication : L10n.application(application.name)
+    }
 
     private var applicationOptions: [AppChoice] {
         var options: [AppChoice] = []
@@ -136,9 +139,9 @@ struct AssignmentEditor: View {
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(Color.accentColor.gradient))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(isNew ? "New Assignment" : "Edit Assignment")
+                    Text(isNew ? "新建手势分配" : "编辑手势分配")
                         .font(.headline)
-                    Text("\(kind.title) · \(application == .other ? allApplicationsName : application.name)")
+                    Text("\(kind.title) · \(applicationTitle)")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -149,66 +152,66 @@ struct AssignmentEditor: View {
 
             Form {
                 Section {
-                    Picker("Application", selection: $application) {
-                        Label(allApplicationsName, systemImage: "square.grid.2x2").tag(AppChoice.all)
+                    Picker("应用程序", selection: $application) {
+                        Label(L10n.allApplications, systemImage: "square.grid.2x2").tag(AppChoice.all)
                         Divider()
                         ForEach(applicationOptions, id: \.self) { choice in
                             Text(choice.name).tag(choice)
                         }
                         Divider()
-                        Text("Other App…").tag(AppChoice.other)
+                        Text("其他应用…").tag(AppChoice.other)
                     }
                     .disabled(!isNew)
-                    Picker("Gesture", selection: $gesture) {
+                    Picker("手势", selection: $gesture) {
                         ForEach(gestureOptions, id: \.self) { name in
-                            Label(name, systemImage: AssignmentRules.symbol(for: name, kind: kind)).tag(name)
+                            Label(L10n.gesture(name), systemImage: AssignmentRules.symbol(for: name, kind: kind)).tag(name)
                         }
                     }
                     .disabled(requiredAction != nil && !isNew)
                 }
 
                 Section {
-                    Picker("Action", selection: $action) {
+                    Picker("执行动作", selection: $action) {
                         ForEach(actionOptions, id: \.self) { name in
                             Text(AssignmentRules.actionTitle(name)).tag(ActionChoice.builtIn(name))
                         }
                         Divider()
-                        Text("Keyboard Shortcut").tag(ActionChoice.shortcut)
-                        Text("Open File").tag(ActionChoice.file)
-                        Text("Open Website").tag(ActionChoice.url)
+                        Text("键盘快捷键").tag(ActionChoice.shortcut)
+                        Text("打开文件").tag(ActionChoice.file)
+                        Text("打开网页").tag(ActionChoice.url)
                     }
                     .disabled(requiredAction != nil)
 
                     switch action {
                     case .shortcut:
-                        LabeledContent("Shortcut") {
+                        LabeledContent("快捷键") {
                             ShortcutRecorderView(field: recorder.field)
                                 .frame(width: 180, height: 22)
                         }
                     case .file:
-                        LabeledContent("File") {
+                        LabeledContent("文件") {
                             HStack {
-                                Text(filePath.isEmpty ? "None" : (filePath as NSString).lastPathComponent)
+                                Text(filePath.isEmpty ? "未选择" : (filePath as NSString).lastPathComponent)
                                     .foregroundStyle(filePath.isEmpty ? .secondary : .primary)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
-                                Button("Choose…", action: chooseFile)
+                                Button("选择…", action: chooseFile)
                             }
                         }
                     case .url:
-                        TextField("Website", text: $urlText, prompt: Text("https://example.com"))
+                        TextField("网址", text: $urlText, prompt: Text("https://example.com"))
                     case .builtIn:
                         EmptyView()
                     }
 
-                    Toggle("Enabled", isOn: $enabled)
+                    Toggle("启用", isOn: $enabled)
                 } footer: {
                     if let validationMessage {
                         Label(validationMessage, systemImage: "exclamationmark.triangle.fill")
                             .font(.caption)
                             .foregroundStyle(.orange)
                     } else if kind == .trackpad && model.dragProtectionOn {
-                        Text("Three-finger drag protection is on, so moving and clicking three-finger gestures stay off.")
+                        Text("三指拖移保护已开启，涉及三指移动或点击的手势暂时不会生效。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -219,18 +222,18 @@ struct AssignmentEditor: View {
             Divider()
             HStack {
                 if let original {
-                    Button("Delete", role: .destructive) { confirmingDelete = true }
-                        .confirmationDialog("Delete this assignment?", isPresented: $confirmingDelete) {
-                            Button("Delete", role: .destructive) {
+                    Button("删除", role: .destructive) { confirmingDelete = true }
+                        .confirmationDialog("删除这个手势分配？", isPresented: $confirmingDelete) {
+                            Button("删除", role: .destructive) {
                                 model.delete(original, kind: kind)
                                 dismiss()
                             }
                         }
                 }
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
+                Button("取消", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(isNew ? "Add" : "Save", action: save)
+                Button(isNew ? "添加" : "保存", action: save)
                     .keyboardShortcut(.defaultAction)
             }
             .padding(16)
@@ -246,11 +249,11 @@ struct AssignmentEditor: View {
                 action = .builtIn(required)
             }
         }
-        .alert("Replace the existing assignment?", isPresented: $confirmingReplace) {
-            Button("Replace", role: .destructive) { commit(replacingDuplicate: true) }
-            Button("Cancel", role: .cancel) {}
+        .alert("替换已有手势分配？", isPresented: $confirmingReplace) {
+            Button("替换", role: .destructive) { commit(replacingDuplicate: true) }
+            Button("取消", role: .cancel) {}
         } message: {
-            Text("\(application.name) already has an assignment for \(gesture).")
+            Text("“\(applicationTitle)”已经为“\(L10n.gesture(gesture))”分配了动作。")
         }
     }
 
@@ -295,7 +298,7 @@ struct AssignmentEditor: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.prompt = "Choose App"
+        panel.prompt = "选择应用"
         guard panel.runModal() == .OK, let url = panel.url,
               Bundle(url: url)?.bundleIdentifier?.isEmpty == false else {
             application = .all
@@ -316,7 +319,7 @@ struct AssignmentEditor: View {
 
     private func save() {
         validationMessage = nil
-        if gesture.isEmpty { return fail("Choose a gesture.") }
+        if gesture.isEmpty { return fail("请选择一个手势。") }
         if AssignmentRules.requiresAllApplications(gesture, kind: kind) && application != .all {
             return fail(AssignmentRules.allApplicationsMessage(for: gesture))
         }
@@ -353,12 +356,12 @@ struct AssignmentEditor: View {
             let field = recorder.field
             let hadShortcut = original.map { !(($0.command["IsAction"] as? NSNumber)?.boolValue ?? false) } ?? false
             if !field.hasRecordedShortcut && !hadShortcut {
-                fail("Click the shortcut field and press the key combination to use.")
+                fail("请点击快捷键输入框，然后按下要使用的组合键。")
                 return nil
             }
             if field.hasRecordedShortcut {
                 if field.keyCode >= 128 {
-                    fail("That key can't be stored in the Jitouch shortcut format.")
+                    fail("这个按键无法用 Jitouch 的快捷键格式保存。")
                     return nil
                 }
                 command["Command"] = field.stringValue
@@ -368,7 +371,7 @@ struct AssignmentEditor: View {
             command["IsAction"] = NSNumber(value: false)
         case .file:
             if filePath.isEmpty {
-                fail("Choose a file to open.")
+                fail("请选择要打开的文件。")
                 return nil
             }
             command["Command"] = "Open File"
@@ -379,7 +382,7 @@ struct AssignmentEditor: View {
         case .url:
             guard let url = URL(string: urlText.trimmingCharacters(in: .whitespaces)),
                   let scheme = url.scheme, !scheme.isEmpty else {
-                fail("Enter a complete web address, including https://.")
+                fail("请输入完整的网址，包括 https://。")
                 return nil
             }
             command["Command"] = "Open Website"

@@ -34,7 +34,7 @@ static NSString *JTKeyName(CGKeyCode keyCode) {
             @98:@"F7", @100:@"F8", @101:@"F9", @109:@"F10", @103:@"F11", @111:@"F12",
         };
     });
-    return names[@(keyCode)] ?: [NSString stringWithFormat:@"Key %u", keyCode];
+    return names[@(keyCode)] ?: [NSString stringWithFormat:@"按键 %u", keyCode];
 }
 
 static NSString *JTShortcutDescription(NSUInteger flags, CGKeyCode keyCode) {
@@ -106,7 +106,7 @@ static CGEventRef JTShortcutRecorderEventTapCallback(CGEventTapProxy proxy,
         self.selectable = NO;
         self.bordered = YES;
         self.alignment = NSTextAlignmentCenter;
-        self.placeholderString = @"Click, then press a shortcut";
+        self.placeholderString = @"点击后按下快捷键";
         self.focusRingType = NSFocusRingTypeExterior;
     }
     return self;
@@ -116,7 +116,7 @@ static CGEventRef JTShortcutRecorderEventTapCallback(CGEventTapProxy proxy,
 - (BOOL)becomeFirstResponder {
     BOOL became = [super becomeFirstResponder];
     if (became) {
-        self.stringValue = @"Type shortcut…";
+        self.stringValue = @"请输入快捷键…";
         [self startShortcutEventTap];
     }
     return became;

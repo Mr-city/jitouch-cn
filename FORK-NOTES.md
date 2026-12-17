@@ -36,7 +36,16 @@ preference, covers scroll and side-scrub gestures, and guards unknown gesture
 names. `tools/GesturePreviewProbe.m` is run by `make test` to check all 93
 built-in animation mappings and confirm each paints frames.
 
-## Local build
+## Simplified Chinese interface
++
++The modern settings window, status-bar menu, preview captions, validation
++messages and shortcut recorder are localized to Simplified Chinese. Gesture and
++action names are translated only for display in
++`modern/settings/ui/ChineseStrings.swift`; the raw English identifiers remain
++the on-disk preference format so existing assignments continue to load and
++save unchanged.
++
++## Local build
 
 ```sh
 make          # build/build/Jitouch Modern.app (native arm64, ad-hoc signed)

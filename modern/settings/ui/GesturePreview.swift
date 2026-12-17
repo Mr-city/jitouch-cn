@@ -53,9 +53,9 @@ struct GesturePreviewBubble: View {
 
     private var detail: String {
         switch kind {
-        case .trackpad: return "Trackpad gesture preview"
-        case .magicMouse: return "Magic Mouse gesture preview"
-        case .drawing: return "Draw this gesture on the trackpad"
+        case .trackpad: return "触控板手势动画预览"
+        case .magicMouse: return "妙控鼠标手势动画预览"
+        case .drawing: return "在触控板上绘制此手势"
         }
     }
 
@@ -69,7 +69,7 @@ struct GesturePreviewBubble: View {
             .frame(width: previewWidth, height: previewHeight)
             .id("\(gesture)|\(kind.rawValue)|\(mirrored)")
 
-            Text(gesture)
+            Text(L10n.gesture(gesture))
                 .font(.system(size: 13, weight: .semibold))
             Text(detail)
                 .font(.caption)

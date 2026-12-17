@@ -11,10 +11,10 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .general: return "General"
-        case .trackpad: return "Trackpad"
-        case .magicMouse: return "Magic Mouse"
-        case .drawing: return "Drawing"
+        case .general: return "通用"
+        case .trackpad: return "触控板"
+        case .magicMouse: return "妙控鼠标"
+        case .drawing: return "手势绘制"
         }
     }
 
@@ -107,7 +107,7 @@ struct SettingsRootView: View {
             get: { model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } }
         )) {
-            Button("OK", role: .cancel) {}
+            Button("好", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")
         }
@@ -138,7 +138,7 @@ struct GeneralPane: View {
                         }
                     }
                     Spacer()
-                    Toggle("Enable gestures", isOn: model.enabledBinding)
+                    Toggle("启用手势", isOn: model.enabledBinding)
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .controlSize(.large)
@@ -155,51 +155,51 @@ struct GeneralPane: View {
                             .foregroundStyle(.orange)
                     }
                     HStack {
-                        Button("Open Privacy & Security…") { model.openPrivacySettings() }
-                        Button("Retry") { model.retryEngine() }
+                        Button("打开“隐私与安全性”…") { model.openPrivacySettings() }
+                        Button("重试") { model.retryEngine() }
                     }
                 }
             }
 
-            Section("Gestures") {
+            Section("手势") {
                 CommittingSlider(
-                    title: "Tap speed",
+                    title: "轻点速度",
                     value: 0.5 - model.double("ClickSpeed", default: 0.25),
                     range: 0.1...0.4, step: 0.03,
-                    minimumLabel: "Slow", maximumLabel: "Fast"
+                    minimumLabel: "慢", maximumLabel: "快"
                 ) { model.store.setDouble(0.5 - $0, forKey: "ClickSpeed") }
                 CommittingSlider(
-                    title: "Sensitivity",
+                    title: "灵敏度",
                     value: model.double("Sensitivity", default: 4.6666),
                     range: 4.0...10.0, step: 6.0 / 9.0,
-                    minimumLabel: "Soft", maximumLabel: "Firm"
+                    minimumLabel: "轻", maximumLabel: "重"
                 ) { model.store.setDouble($0, forKey: "Sensitivity") }
             }
             .disabled(!model.isEnabled)
 
             Section {
                 if model.installerLaunchAgentPresent {
-                    LabeledContent("Open at login") {
-                        Text("On (set up by make install)")
+                    LabeledContent("登录时自动启动") {
+                        Text("已开启（由 make install 配置）")
                             .foregroundStyle(.secondary)
                     }
                 } else {
                     Toggle(isOn: model.launchAtLoginBinding) {
-                        Text("Open at login")
+                        Text("登录时自动启动")
                         if model.launchAtLoginStatus == .requiresApproval {
-                            Text("Allow Jitouch Modern in System Settings › General › Login Items.")
+                            Text("请在系统设置 › 通用 › 登录项中允许 Jitouch Modern。")
                         }
                     }
                 }
-                Toggle("Show in menu bar", isOn: model.boolBinding("ShowIcon", default: true))
-                Picker("Logging", selection: model.integerBinding("LogLevel", default: 0)) {
-                    Text("Quiet").tag(-1)
-                    Text("Default").tag(0)
-                    Text("Info").tag(1)
-                    Text("Debug").tag(2)
+                Toggle("在菜单栏中显示图标", isOn: model.boolBinding("ShowIcon", default: true))
+                Picker("日志级别", selection: model.integerBinding("LogLevel", default: 0)) {
+                    Text("静默").tag(-1)
+                    Text("默认").tag(0)
+                    Text("信息").tag(1)
+                    Text("调试").tag(2)
                 }
             } footer: {
-                Text("Press ⌃⌥⌘⎋ at any time to pause all gestures.")
+                Text("随时按 ⌃⌥⌘⎋ 可紧急暂停所有手势。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -276,28 +276,28 @@ struct DevicePane: View {
             }
         }
         .formStyle(.grouped)
-        .searchable(text: $search, placement: .toolbar, prompt: "Search gestures")
+        .searchable(text: $search, placement: .toolbar, prompt: "搜索手势")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     editing = EditorRequest(assignment: nil)
                 } label: {
-                    Label("Add Assignment", systemImage: "plus")
+                    Label("添加手势", systemImage: "plus")
                 }
-                .help("Add a gesture assignment")
+                .help("添加一个手势分配")
             }
         }
         .sheet(item: $editing) { request in
             AssignmentEditor(model: model, kind: kind, original: request.assignment)
         }
-        .confirmationDialog("Turn off Three-Finger Drag Protection?",
+        .confirmationDialog("关闭三指拖移保护？",
                             isPresented: $confirmingProtectionOff) {
-            Button("Turn Off Protection", role: .destructive) {
+            Button("关闭保护", role: .destructive) {
                 model.store.setBool(false, forKey: JTNativeThreeFingerDragProtectionKey)
             }
-            Button("Keep Protection", role: .cancel) {}
+            Button("保留保护", role: .cancel) {}
         } message: {
-            Text("Turn off macOS three-finger dragging first. Running both can break dragging and clicks.")
+            Text("请先关闭 macOS 自带的三指拖移功能。两者同时运行可能导致拖移和点击异常。")
         }
     }
 
@@ -306,11 +306,11 @@ struct DevicePane: View {
         switch kind {
         case .trackpad:
             Section {
-                Toggle("Trackpad gestures", isOn: model.boolBinding("enTPAll", default: true))
+                Toggle("启用触控板手势", isOn: model.boolBinding("enTPAll", default: true))
                 Group {
-                    Picker("Hand", selection: model.integerBinding("Handed", default: 0)) {
-                        Text("Right").tag(0)
-                        Text("Left").tag(1)
+                    Picker("惯用手", selection: model.integerBinding("Handed", default: 0)) {
+                        Text("右手").tag(0)
+                        Text("左手").tag(1)
                     }
                     .pickerStyle(.segmented)
                     Toggle(isOn: Binding(
@@ -323,8 +323,8 @@ struct DevicePane: View {
                             }
                         }
                     )) {
-                        Text("Three-finger drag protection")
-                        Text("Keeps macOS three-finger dragging working. Three-finger taps stay available.")
+                        Text("三指拖移保护")
+                        Text("保持 macOS 三指拖移正常可用，三指轻点仍可使用。")
                     }
                 }
                 .disabled(!model.bool("enTPAll", default: true))
@@ -332,10 +332,10 @@ struct DevicePane: View {
             .disabled(!model.isEnabled)
         case .magicMouse:
             Section {
-                Toggle("Magic Mouse gestures", isOn: model.boolBinding("enMMAll", default: true))
-                Picker("Hand", selection: model.integerBinding("MMHanded", default: 0)) {
-                    Text("Right").tag(0)
-                    Text("Left").tag(1)
+                Toggle("启用妙控鼠标手势", isOn: model.boolBinding("enMMAll", default: true))
+                Picker("惯用手", selection: model.integerBinding("MMHanded", default: 0)) {
+                    Text("右手").tag(0)
+                    Text("左手").tag(1)
                 }
                 .pickerStyle(.segmented)
                 .disabled(!model.bool("enMMAll", default: true))
@@ -343,10 +343,10 @@ struct DevicePane: View {
             .disabled(!model.isEnabled)
         case .drawing:
             Section {
-                Toggle("Draw on trackpad", isOn: model.boolBinding("enCharRegTP", default: false))
-                Toggle("Draw on Magic Mouse", isOn: model.boolBinding("enCharRegMM", default: false))
+                Toggle("在触控板上绘制手势", isOn: model.boolBinding("enCharRegTP", default: false))
+                Toggle("在妙控鼠标上绘制手势", isOn: model.boolBinding("enCharRegMM", default: false))
             } footer: {
-                Text("Draw a letter or stroke to run its assigned action.")
+                Text("画出字母或笔画，即可执行对应动作。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -373,9 +373,11 @@ struct AssignmentSections: View {
         return model.groups(for: kind).compactMap { group in
             var filtered = group
             filtered.assignments = group.assignments.filter {
-                $0.gesture.localizedCaseInsensitiveContains(query) ||
+                L10n.gesture($0.gesture).localizedCaseInsensitiveContains(query) ||
+                    $0.gesture.localizedCaseInsensitiveContains(query) ||
                     AssignmentRules.describe(command: $0.command).localizedCaseInsensitiveContains(query) ||
-                    group.application.localizedCaseInsensitiveContains(query)
+                    group.application.localizedCaseInsensitiveContains(query) ||
+                    L10n.application(group.application).localizedCaseInsensitiveContains(query)
             }
             return filtered.assignments.isEmpty ? nil : filtered
         }
@@ -385,7 +387,7 @@ struct AssignmentSections: View {
         let groups = filteredGroups
         if groups.isEmpty {
             Section {
-                Text(search.isEmpty ? "No gestures assigned yet. Click + to add one." : "No matching gestures.")
+                Text(search.isEmpty ? "还没有分配手势，点击 + 添加一个。" : "没有匹配的手势。")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 12)
@@ -403,14 +405,14 @@ struct AssignmentSections: View {
             }
         }
         .confirmationDialog(
-            "Delete this assignment?",
+            "删除这个手势分配？",
             isPresented: Binding(get: { pendingDelete != nil },
                                  set: { if !$0 { pendingDelete = nil } }),
             presenting: pendingDelete
         ) { assignment in
-            Button("Delete", role: .destructive) { model.delete(assignment, kind: kind) }
+            Button("删除", role: .destructive) { model.delete(assignment, kind: kind) }
         } message: { assignment in
-            Text("\(assignment.application) — \(assignment.gesture)")
+            Text("\(L10n.application(assignment.application)) — \(L10n.gesture(assignment.gesture))")
         }
     }
 }
@@ -429,7 +431,7 @@ struct ApplicationHeader: View {
                     .resizable()
                     .frame(width: 16, height: 16)
             }
-            Text(name)
+            Text(L10n.application(name))
         }
     }
 }
@@ -445,11 +447,11 @@ struct AssignmentRow: View {
     private var warning: String? {
         if AssignmentRules.isBlockedByDragProtection(assignment.gesture, kind: kind,
                                                      protectionOn: model.dragProtectionOn) {
-            return "Paused by three-finger drag protection"
+            return "已被三指拖移保护暂停"
         }
         if AssignmentRules.requiresAllApplications(assignment.gesture, kind: kind) &&
             assignment.application != allApplicationsName {
-            return "Works only under All Applications"
+            return "仅在“所有应用程序”下生效"
         }
         return nil
     }
@@ -461,7 +463,7 @@ struct AssignmentRow: View {
                     .foregroundStyle(assignment.isEnabled ? Color.accentColor : Color.secondary)
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(assignment.gesture)
+                    Text(L10n.gesture(assignment.gesture))
                     if let warning {
                         Label(warning, systemImage: "exclamationmark.triangle.fill")
                             .font(.caption)
@@ -493,7 +495,7 @@ struct AssignmentRow: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
-            Toggle("Enabled", isOn: Binding(
+            Toggle("启用", isOn: Binding(
                 get: { assignment.isEnabled },
                 set: { model.setEnabled($0, for: assignment, kind: kind) }
             ))
@@ -506,15 +508,15 @@ struct AssignmentRow: View {
                 Image(systemName: "info.circle")
             }
             .buttonStyle(.borderless)
-            .help("Edit")
+            .help("编辑")
         }
         .opacity(assignment.isEnabled ? 1 : 0.6)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { edit(assignment) }
         .contextMenu {
-            Button("Edit…") { edit(assignment) }
+            Button("编辑…") { edit(assignment) }
             Divider()
-            Button("Delete", role: .destructive, action: delete)
+            Button("删除", role: .destructive, action: delete)
         }
     }
 }

@@ -9,7 +9,7 @@ struct Assignment: Identifiable {
     let path: String
     let command: [String: Any]
 
-    var gesture: String { command["Gesture"] as? String ?? "(unknown)" }
+    var gesture: String { command["Gesture"] as? String ?? "(未知)" }
     var isEnabled: Bool { (command["Enable"] as? NSNumber)?.boolValue ?? false }
 }
 
@@ -28,17 +28,17 @@ enum EngineStatus {
 
     var title: String {
         switch self {
-        case .active: return "Gestures are active"
-        case .paused: return "Gestures are paused"
-        case .needsPermission: return "Permission required"
-        case .stopped: return "Gesture engine is stopped"
+        case .active: return "手势已启用"
+        case .paused: return "手势已暂停"
+        case .needsPermission: return "需要授权"
+        case .stopped: return "手势引擎已停止"
         }
     }
 
     var detail: String? {
         switch self {
         case .needsPermission(let detail): return detail
-        case .stopped: return "Check permissions, then retry."
+        case .stopped: return "请检查权限，然后重试。"
         default: return nil
         }
     }
@@ -113,7 +113,7 @@ final class SettingsModel: ObservableObject {
         var result: [AssignmentGroup] = []
         var nextID = 0
         for application in applications {
-            let name = application["Application"] as? String ?? "Unknown Application"
+            let name = application["Application"] as? String ?? "未知应用"
             let path = application["Path"] as? String ?? ""
             let commands = application["Gestures"] as? [[String: Any]] ?? []
             var assignments: [Assignment] = []
@@ -142,10 +142,10 @@ final class SettingsModel: ObservableObject {
         let accessibility = engine.accessibilityGranted
         let inputMonitoring = engine.inputMonitoringGranted
         if !accessibility && !inputMonitoring {
-            return .needsPermission("Allow Jitouch Modern in Accessibility and Input Monitoring.")
+            return .needsPermission("请在“辅助功能”和“输入监控”中允许 Jitouch Modern。")
         }
-        if !accessibility { return .needsPermission("Allow Jitouch Modern in Accessibility.") }
-        if !inputMonitoring { return .needsPermission("Allow Jitouch Modern in Input Monitoring.") }
+        if !accessibility { return .needsPermission("请在“辅助功能”中允许 Jitouch Modern。") }
+        if !inputMonitoring { return .needsPermission("请在“输入监控”中允许 Jitouch Modern。") }
         if !engine.isRunning { return .stopped }
         return .active
     }
@@ -213,7 +213,7 @@ final class SettingsModel: ObservableObject {
                     try SMAppService.mainApp.unregister()
                 }
             } catch {
-                self.errorMessage = "Couldn't change Open at Login: \(error.localizedDescription)"
+                self.errorMessage = "无法更改“登录时自动启动”：\(error.localizedDescription)"
             }
             self.objectWillChange.send()
         })
