@@ -54,6 +54,7 @@ test:
 	@./scripts/test-one-fix-tap-classifier.sh
 	@./scripts/test-one-fix-tap-click-suppression.sh
 	@./scripts/test-gesture-preview.sh
+	@./scripts/test-drawing-tuning.sh
 
 clean:
 	@BUILD_DIR="$(BUILD_DIR)" ./scripts/build-clt.sh clean

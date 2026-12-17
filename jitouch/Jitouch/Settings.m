@@ -42,6 +42,8 @@ int enMMHanded;
 int enCharRegTP;
 int enCharRegMM;
 float charRegIndexRingDistance;
+float drawingFingerDistance;
+float twoFingerDrawingDistance;
 int charRegMouseButton;
 int enOneDrawing, enTwoDrawing;
 
@@ -242,8 +244,11 @@ static int notSynchronize;
     [Settings setKey:@"enCharRegMM" withInt:0];
     [Settings setKey:@"charRegMouseButton" withInt:0];
     [Settings setKey:@"charRegIndexRingDistance" withFloat:0.33];
-    [Settings setKey:@"enOneDrawing" withInt:0];
-    [Settings setKey:@"enTwoDrawing" withInt:1];
+    [Settings setKey:@"enOneDrawing" withInt:1];
+    [Settings setKey:@"enTwoDrawing" withInt:0];
+    [Settings setKey:@"drawingFingerDistance" withFloat:0.06];
+    [Settings setKey:@"twoFingerDrawingDistance" withFloat:0.14];
+    [Settings setKey:@"drawingModeRevision" withInt:1];
 
     [Settings trackpadDefault];
     [Settings magicMouseDefault];
@@ -288,6 +293,23 @@ static int notSynchronize;
     enCharRegMM = [[settings objectForKey:@"enCharRegMM"] intValue];
     enOneDrawing = [[settings objectForKey:@"enOneDrawing"] intValue];
     enTwoDrawing = [[settings objectForKey:@"enTwoDrawing"] intValue];
+
+    // Revision 1 of the drawing preferences makes relaxed one-finger writing
+    // the default. The modern settings store migrates existing plists once;
+    // this fallback also covers a plist edited outside the app.
+    if (![settings objectForKey:@"drawingModeRevision"]) {
+        enOneDrawing = 1;
+        enTwoDrawing = 0;
+    }
+
+    id oneFingerDistance = [settings objectForKey:@"drawingFingerDistance"];
+    drawingFingerDistance = oneFingerDistance == nil
+        ? 0.06f
+        : [oneFingerDistance floatValue];
+    id twoFingerDistance = [settings objectForKey:@"twoFingerDrawingDistance"];
+    twoFingerDrawingDistance = twoFingerDistance == nil
+        ? 0.14f
+        : [twoFingerDistance floatValue];
 
     if (![settings objectForKey:@"charRegIndexRingDistance"])
         charRegIndexRingDistance = 0.3;

@@ -72,6 +72,28 @@ recorded chord is stored with `IsAction = false`, `ModifierFlags` and
 of running a built-in tab/window action. Existing assignments are not changed
 until edited explicitly and saved.
 
+## Hand-drawing tuning
+
+The legacy recognizer required two fingers to be more than 0.33 of the
+trackpad width apart (the index-to-ring pinch distance) before drawing could
+even arm, and two-finger writing also relied on an initial frame with fewer
+than two contacts. This fork adds a dedicated, adjustable drawing model:
+
+- `enOneDrawing = 1`, `enTwoDrawing = 0` is the new default and the migrated
+  setting for existing profiles: touch with two relaxed fingers, lift one
+  within the extended 0.60 s arming window, then write with the remaining
+  finger. Its default trigger gap is 0.06 of trackpad width.
+- `enTwoDrawing = 1` remains available as an explicit mode with its own
+  moderate 0.14 default (`twoFingerDrawingDistance`) and a fixed simultaneous
+  touch start; the spacing can be tuned back up toward the old wide pose if
+  scrolling and drawing compete.
+- The arming pressure divisor is relaxed for drawing, the two-finger motion
+  confirmation threshold is lower, and the Drawing pane exposes the writing
+  mode plus a 两指触发间距 slider.
+
+The original `charRegIndexRingDistance` is left untouched for pinch and
+One-Fix gestures. `tests/JTDrawingTuningTests.c` guards the new thresholds.
+
 ## Local build
 
 `make install` replaces `~/Applications/Jitouch Modern.app` in place. It no

@@ -650,6 +650,28 @@ static BOOL JTCollectionForKey(NSString *key, JTCommandCollection *collection) {
     if (value != NULL) {
         CFRelease(value);
     }
+    if (self.usesLegacyEngineProtocol) {
+        [self migrateDrawingDefaultsIfNeeded];
+    }
+}
+
+/// Revision 1 replaces the splayed two-finger drawing pose with relaxed
+/// one-finger writing. Only an existing Jitouch configuration is migrated;
+/// a completely fresh domain is left for the engine's full default plist.
+- (void)migrateDrawingDefaultsIfNeeded {
+    NSDictionary *current = [self allSettings];
+    if (current[@"enAll"] == nil || current[@"drawingModeRevision"] != nil) {
+        return;
+    }
+    if (current[@"drawingFingerDistance"] == nil) {
+        [self setDouble:0.06 forKey:@"drawingFingerDistance"];
+    }
+    if (current[@"twoFingerDrawingDistance"] == nil) {
+        [self setDouble:0.14 forKey:@"twoFingerDrawingDistance"];
+    }
+    [self setBool:YES forKey:@"enOneDrawing"];
+    [self setBool:NO forKey:@"enTwoDrawing"];
+    [self setInteger:1 forKey:@"drawingModeRevision"];
 }
 
 - (void)engineSettingsDidChange:(NSNotification *)notification {

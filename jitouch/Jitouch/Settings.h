@@ -42,6 +42,8 @@ extern int enMMHanded;
 extern int enCharRegTP;
 extern int enCharRegMM;
 extern float charRegIndexRingDistance;
+extern float drawingFingerDistance;
+extern float twoFingerDrawingDistance;
 extern int charRegMouseButton;
 extern int enOneDrawing, enTwoDrawing;
 

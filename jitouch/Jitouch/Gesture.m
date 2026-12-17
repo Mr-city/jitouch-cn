@@ -22,6 +22,7 @@
 #import "GestureWindow.h"
 #import "JTCommandDispatchPolicy.h"
 #import "JTCloseStrategy.h"
+#import "JTDrawingTuning.h"
 #import "JTEdgeVolumeScrubPolicy.h"
 #import "JTKeyboardEvent.h"
 #import "JTOneFixTapClassifier.h"
@@ -4751,12 +4752,13 @@ static void trackpadRecognizerOne(const Finger *data, int nFingers, double times
         sttime = -1;
     } else if (step == 1 && nFingers == 2) {
         if (nFingers == 2) {
-            if (fabs(data[0].px-data[1].px) > charRegIndexRingDistance && fabs(data[0].py-data[1].py)< 0.5 && fabs(data[0].px-data[1].px) < 0.65 &&
+            if (JTDrawingSpacingIsUsable(data[0].px - data[1].px, drawingFingerDistance) &&
+               fabs(data[0].py-data[1].py)< 0.5 &&
                !CGEventSourceButtonState(kCGEventSourceStateHIDSystemState, kCGMouseButtonLeft)) {
                 if (sttime < 0)
                     sttime = timestamp;
-                if ((data[0].identifier == fixId || data[0].size > stvt / 10) &&
-                   (data[1].identifier == fixId || data[1].size > stvt / 10)) {
+                if ((data[0].identifier == fixId || JTDrawingPressureIsUsable(data[0].size, stvt)) &&
+                   (data[1].identifier == fixId || JTDrawingPressureIsUsable(data[1].size, stvt))) {
                     step = 2;
 
                     fing[0][0] = data[0].px;
@@ -4774,7 +4776,8 @@ static void trackpadRecognizerOne(const Finger *data, int nFingers, double times
 
     } else if (step == 2) {
         if (nFingers == 1) {
-            if (timestamp - sttime > clickSpeed || (isTrackpadRecognizing > 0 && isTrackpadRecognizing != 1)) {
+            if (timestamp - sttime > JTDrawingArmTimeout(clickSpeed) ||
+                (isTrackpadRecognizing > 0 && isTrackpadRecognizing != 1)) {
                 step = 0;
             } else {
                 @autoreleasepool {
@@ -4864,7 +4867,9 @@ static void trackpadRecognizerOne(const Finger *data, int nFingers, double times
 
 static void trackpadRecognizerTwo(const Finger *data, int nFingers, double timestamp) {
     static float lpos[2];
-    static int step = 0;
+    // Armed from launch: two fingertips may arrive in the very first callback
+    // together, without an intermediate one-finger frame to move step 0 -> 1.
+    static int step = 1;
     static const float dst = 0.0002;
 
     static float firstPos[2];
@@ -4881,8 +4886,7 @@ static void trackpadRecognizerTwo(const Finger *data, int nFingers, double times
         step = 1;
     } else if (step == 1 && nFingers == 2) {
         int left = data[0].px > data[1].px;
-        if (fabs(data[0].px-data[1].px) > charRegIndexRingDistance &&
-           fabs(data[0].px-data[1].px) < 0.65 &&
+        if (JTDrawingSpacingIsUsable(data[0].px - data[1].px, twoFingerDrawingDistance) &&
            fabs(data[0].py-data[1].py)< 0.6  &&
            data[!left].py-data[left].py + data[!left].py > -0.12 &&
            data[0].py > 0.14 && data[1].py > 0.14 &&
@@ -4971,8 +4975,11 @@ static void trackpadRecognizerTwo(const Finger *data, int nFingers, double times
                     if (distCounter >= 0) {
                         distCounter++;
                         if (distCounter >= 5) {
-                            if (lenSqr(fing[0][0], fing[0][1], data[0].px, data[0].py) > 0.003 && lenSqr(fing[1][0], fing[1][1], data[1].px, data[1].py) > 0.003
-                               && fabs(lenSqr(fing[0][0], fing[0][1], fing[1][0], fing[1][1])-lenSqr(data[0].px, data[0].py, data[1].px, data[1].py)) < 0.13) {
+                            if (JTDrawingMotionConfirmsTwoFingerWrite(
+                                    lenSqr(fing[0][0], fing[0][1], data[0].px, data[0].py),
+                                    lenSqr(fing[1][0], fing[1][1], data[1].px, data[1].py),
+                                    lenSqr(fing[0][0], fing[0][1], fing[1][0], fing[1][1]),
+                                    lenSqr(data[0].px, data[0].py, data[1].px, data[1].py))) {
                                 dispatch_async(dispatch_get_main_queue(), ^{
                                     [gestureWindow display];
                                     [gestureWindow setLevel:NSScreenSaverWindowLevel];

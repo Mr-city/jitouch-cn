@@ -185,6 +185,31 @@ final class SettingsModel: ObservableObject {
         bool(JTNativeThreeFingerDragProtectionKey, default: true)
     }
 
+    // MARK: Drawing
+
+    /// 0 = write with the finger left down after a relaxed two-finger touch;
+    /// 1 = write with two fingers moving together.
+    var drawingMode: Int {
+        bool("enOneDrawing", default: true) ? 0 : 1
+    }
+
+    var drawingModeBinding: Binding<Int> {
+        Binding(get: { self.drawingMode }, set: { mode in
+            let oneFinger = mode == 0
+            self.store.setBool(oneFinger, forKey: "enOneDrawing")
+            self.store.setBool(!oneFinger, forKey: "enTwoDrawing")
+            self.store.setInteger(1, forKey: "drawingModeRevision")
+        })
+    }
+
+    var drawingDistanceKey: String {
+        drawingMode == 0 ? "drawingFingerDistance" : "twoFingerDrawingDistance"
+    }
+
+    var drawingDistanceDefault: Double {
+        drawingMode == 0 ? 0.06 : 0.14
+    }
+
     func groups(for kind: DeviceKind) -> [AssignmentGroup] {
         groups[kind] ?? []
     }

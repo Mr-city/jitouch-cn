@@ -97,11 +97,28 @@ MainActor.assumeIsolated {
           "Previous Window is offered as a built-in action")
     check(!DeviceKind.drawing.builtInActions.contains("Left Click"),
           "pointer actions are not offered for drawing")
+    check(model.drawingMode == 0 && model.drawingDistanceKey == "drawingFingerDistance" &&
+          model.drawingDistanceDefault == 0.06,
+          "drawing defaults to relaxed one-finger writing")
+    store.setBool(false, forKey: "enOneDrawing")
+    store.setBool(true, forKey: "enTwoDrawing")
+    store.setInteger(1, forKey: "drawingModeRevision")
+    model.refresh()
+    check(model.drawingMode == 1 && model.drawingDistanceKey == "twoFingerDrawingDistance" &&
+          model.drawingDistanceDefault == 0.14,
+          "two-finger writing uses its own moderate trigger distance")
+    model.drawingModeBinding.wrappedValue = 0
+    model.refresh()
+    check(model.drawingMode == 0 && store.integer(forKey: "enTwoDrawing", defaultValue: 1) == 0,
+          "selecting one-finger writing keeps the two drawing modes exclusive")
 }
 
 CFPreferencesSetMultiple(nil, Array(seed.keys) as CFArray, domain as CFString,
                          kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
 CFPreferencesSetAppValue(JTNativeThreeFingerDragProtectionKey as CFString, nil, domain as CFString)
+for key in ["enOneDrawing", "enTwoDrawing", "drawingModeRevision"] {
+    CFPreferencesSetAppValue(key as CFString, nil, domain as CFString)
+}
 CFPreferencesAppSynchronize(domain as CFString)
 try? FileManager.default.removeItem(at: backups)
 let plist = ("~/Library/Preferences/\(domain).plist" as NSString).expandingTildeInPath

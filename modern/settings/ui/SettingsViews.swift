@@ -351,6 +351,29 @@ struct DevicePane: View {
                     .foregroundStyle(.secondary)
             }
             .disabled(!model.isEnabled)
+            if model.bool("enCharRegTP", default: false) {
+                Section {
+                    Picker("触控板书写方式", selection: model.drawingModeBinding) {
+                        Text("单指书写（推荐）").tag(0)
+                        Text("双指书写").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+                    CommittingSlider(
+                        title: "两指触发间距",
+                        value: model.double(model.drawingDistanceKey, default: model.drawingDistanceDefault),
+                        range: 0.04...0.34, step: 0.005,
+                        minimumLabel: "更近", maximumLabel: "更远"
+                    ) { model.store.setDouble($0, forKey: model.drawingDistanceKey) }
+                    Text(model.drawingMode == 0
+                         ? "两指轻触触控板，抬起其中一指后，用剩下的一指书写。两指稍微分开即可触发，不再需要张得很开。"
+                         : "两指一起按住并移动书写。双指书写仍需要比普通滚动更明显的指距，否则容易与双指滚动同时触发；建议优先使用单指书写。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("手绘手感")
+                }
+                .disabled(!model.isEnabled)
+            }
         }
     }
 }
