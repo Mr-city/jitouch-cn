@@ -508,6 +508,11 @@ struct AssignmentRow: View {
                 }
                 Spacer(minLength: 0)
             }
+            .background(
+                GesturePreviewAnchor(key: previewKey) { key, frame in
+                    GesturePreviewController.shared.updateRowFrame(key: key, frame: frame)
+                }
+            )
             .contentShape(Rectangle())
             // Keep double-click reliable on the gesture name/icon itself:
             // this area also owns the hover-preview gesture, while the outer
@@ -525,7 +530,10 @@ struct AssignmentRow: View {
                     GesturePreviewController.shared.hide(matching: previewKey)
                 }
             }
-            .onDisappear { GesturePreviewController.shared.hide(matching: previewKey) }
+            .onDisappear {
+                GesturePreviewController.shared.hide(matching: previewKey)
+                GesturePreviewController.shared.removeRowFrame(key: previewKey)
+            }
             Spacer(minLength: 12)
             Text(AssignmentRules.describe(command: assignment.command))
                 .foregroundStyle(.secondary)

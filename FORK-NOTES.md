@@ -35,10 +35,15 @@ static symbols. The restored version reuses the official
 hand preference, covers scroll and side-scrub gestures, and guards unknown
 gesture names. The panel never becomes key and sets `ignoresMouseEvents`, so
 the preview cannot swallow the first click of a double-click or dismiss itself
-before the row receives it. Rows also expose an explicit 编辑 button and accept
-double-click on the gesture name, action text and the row itself.
-`tools/GesturePreviewProbe.m` is run by `make test` to check all 93 built-in
-animation mappings and confirm each paints frames.
+before the row receives it. Each hover area embeds an invisible AppKit anchor
+that reports its screen rectangle; the preview card is placed immediately to
+the left of that row (or on the right at the screen edge) and its rounded
+speech-bubble shape has a small triangular pointer aimed at the row's centre
+line. It no longer follows the pointer or covers the gesture list. Rows also
+expose an explicit 编辑 button and accept double-click on the gesture name,
+action text and the row itself. `tools/GesturePreviewProbe.m` is run by
+`make test` to check all 93 built-in animation mappings and confirm each paints
+frames.
 
 ## Simplified Chinese interface
 

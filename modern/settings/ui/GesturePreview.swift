@@ -46,6 +46,7 @@ struct GesturePreviewBubble: View {
     let gesture: String
     let kind: DeviceKind
     let mirrored: Bool
+    let arrowOnRight: Bool
 
     private var isMagicMouse: Bool { kind == .magicMouse }
 
@@ -79,16 +80,109 @@ struct GesturePreviewBubble: View {
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 10)
-        .frame(width: GesturePreviewController.panelWidth,
+        .frame(width: GesturePreviewController.cardWidth,
                height: GesturePreviewController.panelHeight(for: kind))
+        .frame(width: GesturePreviewController.totalWidth,
+               height: GesturePreviewController.panelHeight(for: kind),
+               alignment: arrowOnRight ? .leading : .trailing)
         .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            GesturePreviewBubbleShape(arrowOnRight: arrowOnRight)
                 .fill(Color(nsColor: NSColor.windowBackgroundColor))
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.8)
+            GesturePreviewBubbleShape(arrowOnRight: arrowOnRight)
+                .stroke(Color.primary.opacity(0.12), lineWidth: 0.8)
         }
+    }
+}
+
+/// Rounded card plus a small triangular pointer on the side facing the row.
+/// The pointer tip sits at the vertical centre so the panel can align it with
+/// the hovered row's centre line.
+struct GesturePreviewBubbleShape: Shape {
+    let arrowOnRight: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let cardWidth = rect.width - GesturePreviewController.arrowLength
+        let radius = min(16, rect.height / 2)
+        let halfBase = GesturePreviewController.arrowHalfBase
+        let midY = rect.midY
+        let maxY = rect.maxY
+
+        var path = Path()
+        path.move(to: CGPoint(x: radius, y: rect.minY))
+        path.addLine(to: CGPoint(x: cardWidth - radius, y: rect.minY))
+        path.addArc(center: CGPoint(x: cardWidth - radius, y: rect.minY + radius),
+                    radius: radius, startAngle: .degrees(-90), endAngle: .degrees(0),
+                    clockwise: false)
+        path.addLine(to: CGPoint(x: cardWidth, y: midY - halfBase))
+        path.addLine(to: CGPoint(x: rect.maxX, y: midY))
+        path.addLine(to: CGPoint(x: cardWidth, y: midY + halfBase))
+        path.addLine(to: CGPoint(x: cardWidth, y: maxY - radius))
+        path.addArc(center: CGPoint(x: cardWidth - radius, y: maxY - radius),
+                    radius: radius, startAngle: .degrees(0), endAngle: .degrees(90),
+                    clockwise: false)
+        path.addLine(to: CGPoint(x: radius, y: maxY))
+        path.addArc(center: CGPoint(x: radius, y: maxY - radius),
+                    radius: radius, startAngle: .degrees(90), endAngle: .degrees(180),
+                    clockwise: false)
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + radius))
+        path.addArc(center: CGPoint(x: radius, y: rect.minY + radius),
+                    radius: radius, startAngle: .degrees(180), endAngle: .degrees(270),
+                    clockwise: false)
+        path.closeSubpath()
+        if arrowOnRight { return path }
+        // Mirror horizontally around the rect's vertical centre line so the
+        // pointer is on the left and the card sits on its right.
+        let mirror = CGAffineTransform(a: -1, b: 0, c: 0, d: 1,
+                                       tx: rect.minX + rect.maxX, ty: 0)
+        return path.applying(mirror)
+    }
+}
+
+/// Invisible AppKit anchor embedded behind each gesture label. It reports its
+/// exact rectangle in screen coordinates, so the preview arrow can follow the
+/// row rather than the pointer (which may enter near its far edge).
+final class GesturePreviewAnchorView: NSView {
+    var previewKey = ""
+    var onFrameChange: ((String, NSRect) -> Void)?
+    private var lastReported = NSRect.null
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        reportFrame()
+    }
+
+    override func layout() {
+        super.layout()
+        reportFrame()
+    }
+
+    func reportFrame() {
+        guard let window, bounds.width > 0, bounds.height > 0 else { return }
+        let inWindow = convert(bounds, to: nil)
+        let onScreen = window.convertToScreen(inWindow)
+        guard !NSEqualRects(onScreen, lastReported) else { return }
+        lastReported = onScreen
+        onFrameChange?(previewKey, onScreen)
+    }
+}
+
+struct GesturePreviewAnchor: NSViewRepresentable {
+    let key: String
+    let onFrameChange: (String, NSRect) -> Void
+
+    func makeNSView(context: Context) -> GesturePreviewAnchorView {
+        let view = GesturePreviewAnchorView()
+        view.previewKey = key
+        view.onFrameChange = onFrameChange
+        return view
+    }
+
+    func updateNSView(_ view: GesturePreviewAnchorView, context: Context) {
+        view.previewKey = key
+        view.onFrameChange = onFrameChange
+        view.reportFrame()
     }
 }
 
@@ -100,14 +194,17 @@ private final class GesturePreviewPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Owns the single floating preview. The card follows the pointer on entry and
-/// is placed to its left (or right near the screen edge), leaving the hovered
-/// row uncovered while `ignoresMouseEvents` passes every click straight through
-/// to the settings window.
+/// Owns the single floating preview. The card sits beside the actual hovered
+/// row with a small arrow tip pointing back at that row's centre line. Because
+/// the panel ignores mouse events, clicks and double-clicks pass straight
+/// through to the settings window underneath.
 final class GesturePreviewController: NSObject {
     static let shared = GesturePreviewController()
 
-    static let panelWidth: CGFloat = 220
+    static let cardWidth: CGFloat = 220
+    static let arrowLength: CGFloat = 12
+    static let arrowHalfBase: CGFloat = 9
+    static let totalWidth: CGFloat = cardWidth + arrowLength
 
     static func panelHeight(for kind: DeviceKind) -> CGFloat {
         kind == .magicMouse ? 250 : 204
@@ -115,6 +212,7 @@ final class GesturePreviewController: NSObject {
 
     private var panel: GesturePreviewPanel?
     private var currentKey: String?
+    private var rowFrames: [String: NSRect] = [:]
 
     private override init() {
         super.init()
@@ -130,15 +228,39 @@ final class GesturePreviewController: NSObject {
         NotificationCenter.default.removeObserver(self)
     }
 
+    func updateRowFrame(key: String, frame: NSRect) {
+        precondition(Thread.isMainThread)
+        rowFrames[key] = frame
+    }
+
+    func removeRowFrame(key: String) {
+        precondition(Thread.isMainThread)
+        rowFrames.removeValue(forKey: key)
+    }
+
     func show(key: String, gesture: String, kind: DeviceKind, mirrored: Bool) {
         precondition(Thread.isMainThread)
         // A fresh hosting view restarts the animation for the new gesture.
         hidePreview()
         currentKey = key
 
-        let size = NSSize(width: Self.panelWidth, height: Self.panelHeight(for: kind))
-        let root = GesturePreviewBubble(gesture: gesture, kind: kind, mirrored: mirrored)
-            .frame(width: size.width, height: size.height)
+        let height = Self.panelHeight(for: kind)
+        let pointer = NSEvent.mouseLocation
+        // Fallback only if geometry has not been reported yet.
+        let row = rowFrames[key] ?? NSRect(x: pointer.x, y: pointer.y, width: 1, height: 1)
+        let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
+        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let edgePadding: CGFloat = 8
+        let tipGap: CGFloat = 4
+        let maxY = visible.maxY - edgePadding - height
+        let originY = min(max(row.midY - height / 2, visible.minY + edgePadding), maxY)
+
+        let leftOriginX = row.minX - tipGap - Self.totalWidth
+        let arrowOnRight = leftOriginX >= visible.minX + edgePadding
+        let originX = arrowOnRight ? leftOriginX : row.minX + tipGap
+        let size = NSSize(width: Self.totalWidth, height: height)
+        let root = GesturePreviewBubble(gesture: gesture, kind: kind, mirrored: mirrored,
+                                        arrowOnRight: arrowOnRight)
         let hosting = NSHostingView(rootView: root)
         hosting.frame = NSRect(origin: .zero, size: size)
 
@@ -161,22 +283,7 @@ final class GesturePreviewController: NSObject {
         newPanel.animationBehavior = .none
         newPanel.contentView = hosting
 
-        let pointer = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
-        if let visible = screen?.visibleFrame {
-            let gap: CGFloat = 28
-            var x = pointer.x - size.width - gap
-            if x < visible.minX + 8 {
-                x = pointer.x + gap
-            }
-            x = min(max(x, visible.minX + 8), visible.maxX - size.width - 8)
-            let y = min(max(pointer.y - size.height / 2, visible.minY + 8),
-                        visible.maxY - size.height - 8)
-            newPanel.setFrameOrigin(NSPoint(x: x, y: y))
-        } else {
-            newPanel.setFrameOrigin(NSPoint(x: pointer.x - size.width - 28,
-                                            y: pointer.y - size.height / 2))
-        }
+        newPanel.setFrameOrigin(NSPoint(x: originX, y: originY))
         newPanel.orderFrontRegardless()
         panel = newPanel
     }
