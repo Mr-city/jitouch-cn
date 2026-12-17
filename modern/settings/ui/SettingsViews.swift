@@ -442,7 +442,20 @@ struct AssignmentRow: View {
     let assignment: Assignment
     let edit: (Assignment) -> Void
     let delete: () -> Void
-    @State private var showingPreview = false
+
+    private var previewMirrored: Bool {
+        model.integer(kind == .magicMouse ? "MMHanded" : "Handed", default: 0) != 0
+    }
+
+    private var previewKey: String {
+        "\(kind.rawValue)|\(assignment.id)|\(assignment.gesture)|\(previewMirrored)"
+    }
+
+    private func requestEdit() {
+        // Never leave a floating hint above the sheet that is about to open.
+        GesturePreviewController.shared.hidePreview()
+        edit(assignment)
+    }
 
     private var warning: String? {
         if AssignmentRules.isBlockedByDragProtection(assignment.gesture, kind: kind,
@@ -473,28 +486,30 @@ struct AssignmentRow: View {
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
+            // Keep double-click reliable on the gesture name/icon itself:
+            // this area also owns the hover-preview gesture, while the outer
+            // row also contains switches and buttons.
+            .onTapGesture(count: 2) { requestEdit() }
             .onHover { hovering in
-                if GesturePreviewSupport.supports(assignment.gesture, kind: kind) {
-                    showingPreview = hovering
-                } else if hovering {
-                    showingPreview = false
+                if hovering, GesturePreviewSupport.supports(assignment.gesture, kind: kind) {
+                    GesturePreviewController.shared.show(
+                        key: previewKey,
+                        gesture: assignment.gesture,
+                        kind: kind,
+                        mirrored: previewMirrored
+                    )
+                } else {
+                    GesturePreviewController.shared.hide(matching: previewKey)
                 }
             }
-            .popover(isPresented: $showingPreview, arrowEdge: .leading) {
-                GesturePreviewBubble(
-                    gesture: assignment.gesture,
-                    kind: kind,
-                    mirrored: model.integer(
-                        kind == .magicMouse ? "MMHanded" : "Handed",
-                        default: 0
-                    ) != 0
-                )
-            }
+            .onDisappear { GesturePreviewController.shared.hide(matching: previewKey) }
             Spacer(minLength: 12)
             Text(AssignmentRules.describe(command: assignment.command))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { requestEdit() }
             Toggle("启用", isOn: Binding(
                 get: { assignment.isEnabled },
                 set: { model.setEnabled($0, for: assignment, kind: kind) }
@@ -503,18 +518,18 @@ struct AssignmentRow: View {
             .toggleStyle(.switch)
             .controlSize(.mini)
             Button {
-                edit(assignment)
+                requestEdit()
             } label: {
-                Image(systemName: "info.circle")
+                Label("编辑", systemImage: "pencil")
             }
             .buttonStyle(.borderless)
-            .help("编辑")
+            .help("编辑这个手势分配")
         }
         .opacity(assignment.isEnabled ? 1 : 0.6)
         .contentShape(Rectangle())
-        .onTapGesture(count: 2) { edit(assignment) }
+        .onTapGesture(count: 2) { requestEdit() }
         .contextMenu {
-            Button("编辑…") { edit(assignment) }
+            Button("编辑…") { requestEdit() }
             Divider()
             Button("删除", role: .destructive, action: delete)
         }

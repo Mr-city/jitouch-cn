@@ -30,11 +30,15 @@ explicitly.
 The original preference pane animated a hand or stroke when the pointer rested
 on a gesture row. The first SwiftUI port dropped that behavior and showed only
 static symbols. The restored version reuses the official
-`prefpane/GesturePreviewView` renderer inside a hover popover
-(`modern/settings/ui/GesturePreview.swift`), honours the left/right hand
-preference, covers scroll and side-scrub gestures, and guards unknown gesture
-names. `tools/GesturePreviewProbe.m` is run by `make test` to check all 93
-built-in animation mappings and confirm each paints frames.
+`prefpane/GesturePreviewView` renderer inside a mouse-transparent borderless
+`NSPanel` (`modern/settings/ui/GesturePreview.swift`), honours the left/right
+hand preference, covers scroll and side-scrub gestures, and guards unknown
+gesture names. The panel never becomes key and sets `ignoresMouseEvents`, so
+the preview cannot swallow the first click of a double-click or dismiss itself
+before the row receives it. Rows also expose an explicit 编辑 button and accept
+double-click on the gesture name, action text and the row itself.
+`tools/GesturePreviewProbe.m` is run by `make test` to check all 93 built-in
+animation mappings and confirm each paints frames.
 
 ## Simplified Chinese interface
 
