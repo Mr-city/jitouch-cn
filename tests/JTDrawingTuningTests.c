@@ -61,6 +61,24 @@ int main(void) {
     Assert(!JTDrawingMotionConfirmsTwoFingerWrite(0.040f, 0.040f, 0.040f, 0.260f),
            "fingers spreading apart are rejected");
 
+    /* Up/Down strokes tolerate wrist drift without becoming angled variants. */
+    Assert(JTDrawingVerticalStrokeDirection(0.004f, 0.100f) == 1,
+           "a straight upward stroke is Up");
+    Assert(JTDrawingVerticalStrokeDirection(0.035f, 0.100f) == 1,
+           "upward writing with modest sideways drift still counts as Up");
+    Assert(JTDrawingVerticalStrokeDirection(-0.035f, 0.100f) == 1,
+           "upward writing drifting the other way also counts as Up");
+    Assert(JTDrawingVerticalStrokeDirection(0.100f, 0.100f) == 0,
+           "a deliberate 45-degree diagonal is not rewritten as Up");
+    Assert(JTDrawingVerticalStrokeDirection(0.020f, -0.080f) == -1,
+           "a mostly downward stroke with drift counts as Down");
+    Assert(JTDrawingVerticalStrokeDirection(0.100f, -0.080f) == 0,
+           "a diagonal downward stroke keeps its diagonal classification");
+    Assert(JTDrawingVerticalStrokeDirection(0.0f, 0.020f) == 0,
+           "a tiny jitter is not a vertical gesture");
+    Assert(JT_DRAWING_MAX_WEAK_DIRECTION_SAMPLES >= 6,
+           "early direction wobble gets several samples to recover before cancel");
+
     printf("drawing tuning tests passed (%d assertions)\n", assertions);
     return 0;
 }

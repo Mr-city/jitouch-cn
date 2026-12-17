@@ -207,6 +207,7 @@ static void initChars(void);
 static void initNormPdf(void);
 static int isTrackpadRecognizing, isMouseRecognizing;
 static int cancelRecognition;
+static int recognitionLowScoreStreak;
 /* Character Recognizer End */
 
 
@@ -4535,7 +4536,15 @@ static void advanceStep(float deg) {
 
     }
     if (highestScore < -5) {
-        cancelRecognition = 1;
+        recognitionLowScoreStreak++;
+        if (recognitionLowScoreStreak >= JT_DRAWING_MAX_WEAK_DIRECTION_SAMPLES) {
+            if (logLevel >= LOG_LEVEL_INFO)
+                NSLog(@"Drawing cancelled: direction score %.2f stayed weak for %d samples",
+                      highestScore, recognitionLowScoreStreak);
+            cancelRecognition = 1;
+        }
+    } else {
+        recognitionLowScoreStreak = 0;
     }
 }
 
@@ -4603,12 +4612,27 @@ static const char *finalizeStep(float x1, float y1, float x2, float y2, float to
      CGPostKeyboardEvent((CGCharCode)0, (CGKeyCode)31, false );
      CGPostKeyboardEvent((CGCharCode)0, (CGKeyCode)55, false );
      }*/
-    if (out == -1 || chars[out].score < 0)
-        return "?";
-    return chars[out].ch;
+    const char *result = (out == -1 || chars[out].score < 0) ? "?" : chars[out].ch;
+
+    // Two fingertips rarely trace a mathematically perfect vertical line.
+    // A stroke that is mostly straight up (or down) with only wrist drift is
+    // the plain Up/Down gesture, not a failed or angled variant. This also
+    // recovers low-confidence "?" results for those simple strokes.
+    int vertical = JTDrawingVerticalStrokeDirection(x2 - x1, y2 - y1);
+    if (vertical > 0 &&
+        (strcmp(result, "?") == 0 || strcmp(result, "/ Up") == 0 ||
+         strcmp(result, "\\ Up") == 0)) {
+        result = "Up";
+    } else if (vertical < 0 &&
+               (strcmp(result, "?") == 0 || strcmp(result, "/ Down") == 0 ||
+                strcmp(result, "\\ Down") == 0)) {
+        result = "Down";
+    }
+    return result;
 }
 
 static void clearStep() {
+    recognitionLowScoreStreak = 0;
     for (int i = 0; i < nChars; i++) {
         chars[i].step = 0;
         chars[i].score = 0;
@@ -4935,9 +4959,16 @@ static void trackpadRecognizerTwo(const Finger *data, int nFingers, double times
                         commandString = [[NSMutableString alloc] init];
                     }
                     [commandString setString:[NSString stringWithUTF8String:finalizeStep(firstPos[0], firstPos[1], lpos[0], lpos[1], top, bottom, left, right)]];
+                    if (logLevel >= LOG_LEVEL_INFO)
+                        NSLog(@"Two-finger drawing finished: %@ (dx %.3f dy %.3f, x %.3f..%.3f y %.3f..%.3f)",
+                              commandString, lpos[0] - firstPos[0], lpos[1] - firstPos[1],
+                              left, right, bottom, top);
                     if (nFingers != 3) {
                         dispatchCommand(commandString, CHARRECOGNITION);
                     }
+                } else if (logLevel >= LOG_LEVEL_INFO) {
+                    NSLog(@"Two-finger drawing ended without dispatch: cancelled=%d confirmed=%d fingers=%d",
+                          cancelRecognition, distCounter == -1, nFingers);
                 }
                 cancelRecognition = 0;
                 dispatch_async(dispatch_get_main_queue(), ^{
@@ -4975,19 +5006,29 @@ static void trackpadRecognizerTwo(const Finger *data, int nFingers, double times
                     if (distCounter >= 0) {
                         distCounter++;
                         if (distCounter >= 5) {
-                            if (JTDrawingMotionConfirmsTwoFingerWrite(
-                                    lenSqr(fing[0][0], fing[0][1], data[0].px, data[0].py),
-                                    lenSqr(fing[1][0], fing[1][1], data[1].px, data[1].py),
-                                    lenSqr(fing[0][0], fing[0][1], fing[1][0], fing[1][1]),
-                                    lenSqr(data[0].px, data[0].py, data[1].px, data[1].py))) {
+                            float firstTravel = lenSqr(fing[0][0], fing[0][1], data[0].px, data[0].py);
+                            float secondTravel = lenSqr(fing[1][0], fing[1][1], data[1].px, data[1].py);
+                            float initialPair = lenSqr(fing[0][0], fing[0][1], fing[1][0], fing[1][1]);
+                            float currentPair = lenSqr(data[0].px, data[0].py, data[1].px, data[1].py);
+                            if (JTDrawingMotionConfirmsTwoFingerWrite(firstTravel, secondTravel,
+                                                                     initialPair, currentPair)) {
                                 dispatch_async(dispatch_get_main_queue(), ^{
                                     [gestureWindow display];
                                     [gestureWindow setLevel:NSScreenSaverWindowLevel];
-                                    [gestureWindow makeKeyAndOrderFront:nil];
+                                    // The overlay is purely visual. Asking this
+                                    // borderless panel to become key only
+                                    // produced an AppKit warning every stroke.
+                                    [gestureWindow orderFrontRegardless];
                                 });
                                 distCounter = -1;
+                                if (logLevel >= LOG_LEVEL_INFO)
+                                    NSLog(@"Two-finger drawing started: travel %.4f / %.4f, pair %.4f -> %.4f",
+                                          firstTravel, secondTravel, initialPair, currentPair);
                             } else {
                                 cancelRecognition = 1;
+                                if (logLevel >= LOG_LEVEL_INFO)
+                                    NSLog(@"Two-finger drawing rejected by motion gate: travel %.4f / %.4f, pair %.4f -> %.4f",
+                                          firstTravel, secondTravel, initialPair, currentPair);
                             }
                         }
                     }

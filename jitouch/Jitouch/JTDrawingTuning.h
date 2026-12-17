@@ -31,6 +31,15 @@
 #define JT_DRAWING_MIN_FINGER_MOVEMENT_SQR 0.0015f
 #define JT_DRAWING_MAX_PAIR_DISTANCE_CHANGE_SQR 0.18f
 
+/* Do not flash-cancel a stroke because its first few motion samples wobble. */
+#define JT_DRAWING_MAX_WEAK_DIRECTION_SAMPLES 6
+
+/* A mostly vertical stroke within 25 degrees of straight up/down is treated
+ * as the plain Up/Down gesture instead of losing the wiggle to an angled
+ * variant or a low-confidence rejection. */
+#define JT_DRAWING_VERTICAL_STROKE_MAX_SLOPE 0.4663f
+#define JT_DRAWING_VERTICAL_STROKE_MIN_DELTA 0.04f
+
 static inline bool JTDrawingSpacingIsUsable(float horizontalDistance,
                                              float minimumDistance) {
     float distance = fabsf(horizontalDistance);
@@ -57,6 +66,19 @@ static inline bool JTDrawingMotionConfirmsTwoFingerWrite(
            secondFingerTravelSqr > JT_DRAWING_MIN_FINGER_MOVEMENT_SQR &&
            fabsf(initialPairDistanceSqr - currentPairDistanceSqr) <
                JT_DRAWING_MAX_PAIR_DISTANCE_CHANGE_SQR;
+}
+
+/* Returns 1 for upward, -1 for downward, 0 when the stroke is not vertical. */
+static inline int JTDrawingVerticalStrokeDirection(float dx, float dy) {
+    if (dy >= JT_DRAWING_VERTICAL_STROKE_MIN_DELTA &&
+        fabsf(dx) <= dy * JT_DRAWING_VERTICAL_STROKE_MAX_SLOPE) {
+        return 1;
+    }
+    if (-dy >= JT_DRAWING_VERTICAL_STROKE_MIN_DELTA &&
+        fabsf(dx) <= -dy * JT_DRAWING_VERTICAL_STROKE_MAX_SLOPE) {
+        return -1;
+    }
+    return 0;
 }
 
 #endif /* JTDrawingTuning_h */

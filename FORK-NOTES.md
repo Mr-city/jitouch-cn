@@ -94,6 +94,26 @@ than two contacts. This fork adds a dedicated, adjustable drawing model:
 The original `charRegIndexRingDistance` is left untouched for pinch and
 One-Fix gestures. `tests/JTDrawingTuningTests.c` guards the new thresholds.
 
+### Upward two-finger strokes
+
+Two-finger midpoint trajectories drift sideways while moving up the trackpad.
+The original recognizer could flash-cancel on the first weak direction samples
+(`highestScore < -5`), or finalize a nearly vertical upward stroke as the
+unassigned `\ Up` angled variant, `/ Up`, or `?`, closing the overlay without
+running the user's `Up` shortcut. The tuning now:
+
+- tolerates six consecutive weak direction samples before cancelling;
+- treats a stroke within 25 degrees of vertical as plain `Up` / `Down` when
+  the fuzzy classifier returns `?` or an angled variant, while preserving
+  genuine diagonals;
+- shows `GestureWindow` with `orderFrontRegardless` instead of asking a
+  borderless panel to become key (which logged an AppKit warning per stroke).
+
+At Info log level the two-finger recognizer reports confirmation metrics,
+rejection by the motion gate, weak-direction cancellation, and the final
+classified gesture with its displacement/bounding box. This is temporary
+diagnostic output for validating real trackpad strokes.
+
 ## Local build
 
 `make install` replaces `~/Applications/Jitouch Modern.app` in place. It no
