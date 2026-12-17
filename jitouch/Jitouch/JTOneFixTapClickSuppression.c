@@ -75,6 +75,16 @@ void JTOneFixTapClickSuppressionEnd(
                           memory_order_release);
 }
 
+void JTOneFixTapClickSuppressionTappingFingerLifted(
+    JTOneFixTapClickSuppression *suppression) {
+    /*
+     * Deliberately leave contactOwned set. The multitouch callback calls
+     * JTOneFixTapClickSuppressionContactsLifted when the final finger lifts;
+     * that is when the grace window may safely begin.
+     */
+    (void)suppression;
+}
+
 void JTOneFixTapClickSuppressionContactsLifted(
     JTOneFixTapClickSuppression *suppression,
     uint64_t nowNanos) {

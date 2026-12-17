@@ -87,6 +87,36 @@ int main(void) {
                now + JT_ONE_FIX_TAP_CLICK_GRACE_NANOS * 2),
            "lifting without ownership does not open a new grace window");
 
+    /* Regression: a fast tab-switch gesture followed by resting the fixed
+     * finger for a while before releasing it used to start the grace window
+     * when the tapping finger lifted. The delayed tap-to-click from the final
+     * release then reached the app and selected whatever was under the cursor
+     * (for example an image in the newly opened tab). */
+    JTOneFixTapClickSuppressionReset(&suppression);
+    uint64_t longRest = now + UINT64_C(7000000000);
+    JTOneFixTapClickSuppressionBegin(&suppression);
+    JTOneFixTapClickSuppressionTappingFingerLifted(&suppression);
+    Assert(JTOneFixTapClickSuppressionShouldSuppress(
+               &suppression, JTOneFixPointerEventLeftDown, longRest),
+           "tapping finger lifting does not end ownership while fixed finger rests");
+    Assert(JTOneFixTapClickSuppressionShouldSuppress(
+               &suppression, JTOneFixPointerEventLeftUp, longRest + 1000000),
+           "the late click pair from the resting finger is consumed together");
+    JTOneFixTapClickSuppressionContactsLifted(
+        &suppression, longRest + 2000000);
+    Assert(JTOneFixTapClickSuppressionShouldSuppress(
+               &suppression, JTOneFixPointerEventLeftDown,
+               longRest + 2000000 + JT_ONE_FIX_TAP_CLICK_GRACE_NANOS - 1),
+           "final contact lift starts the post-release grace window");
+    JTOneFixTapClickSuppressionShouldSuppress(
+        &suppression, JTOneFixPointerEventLeftUp,
+        longRest + 2000000 + JT_ONE_FIX_TAP_CLICK_GRACE_NANOS);
+    Assert(!JTOneFixTapClickSuppressionShouldSuppress(
+               &suppression, JTOneFixPointerEventLeftDown,
+               longRest + 2000000 + JT_ONE_FIX_TAP_CLICK_GRACE_NANOS + 1),
+           "ordinary clicks pass after the final grace period expires");
+    JTOneFixTapClickSuppressionTappingFingerLifted(NULL);
+
     Assert(!JTOneFixTapClickSuppressionShouldSuppress(
                NULL, JTOneFixPointerEventLeftDown, now),
            "a null policy never consumes input");

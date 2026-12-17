@@ -54,6 +54,16 @@ void JTOneFixTapClickSuppressionEnd(
     uint64_t nowNanos);
 
 /*
+ * The tapping finger lifted, but the fixed finger is still resting on the
+ * trackpad. Keep ownership until the final contact lifts: with macOS
+ * tap-to-click the click can be emitted when that resting finger is released,
+ * often long after the two-finger tap itself finished. Ending ownership here
+ * would start the grace window too early and let that late click through.
+ */
+void JTOneFixTapClickSuppressionTappingFingerLifted(
+    JTOneFixTapClickSuppression *suppression);
+
+/*
  * Ends contact ownership once every contact has lifted, even when the One-Fix
  * recognizer was skipped (character recognition, move/resize) and never saw
  * the release. A no-op when the contact is not owned, so it cannot extend an

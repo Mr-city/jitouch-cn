@@ -2061,8 +2061,11 @@ static void gestureTrackpadOneFixOneTap(const Finger *data, int nFingers, double
                     NSLog(@"Ignored ambiguous One-Fix tap direction");
                 }
             }
-            JTOneFixTapClickSuppressionEnd(
-                &oneFixTapClickSuppression, monotonicTimeNanos());
+            // The fixed finger is usually still resting here. macOS may emit
+            // tap-to-click only when that last finger lifts, so keep owning
+            // pointer events until the all-contacts-lifted path ends it.
+            JTOneFixTapClickSuppressionTappingFingerLifted(
+                &oneFixTapClickSuppression);
             step = 0;
             tappingId = -1;
             JTOneFixTapClassifierReset(&classifier);
