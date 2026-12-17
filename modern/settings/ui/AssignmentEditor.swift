@@ -185,15 +185,21 @@ struct AssignmentEditor: View {
                     }
                     .disabled(requiredAction != nil)
 
-                    switch action {
-                    case .shortcut:
-                        LabeledContent("快捷键") {
+                    if requiredAction == nil {
+                        LabeledContent("自定义快捷键") {
                             ShortcutRecorderView(field: recorder.field)
                                 .frame(width: 180, height: 22)
                         }
-                        Text("点击输入框后直接按下你的组合键，Jitouch 会原样发送这个快捷键，不套用内置动作逻辑。")
+                        Text(action == .shortcut
+                             ? "点击输入框后直接按下你的组合键，Jitouch 会原样发送这个快捷键，不套用内置动作逻辑。"
+                             : "想按自己的快捷键？直接点击上面的输入框并按下组合键，执行动作会自动切换为自定义快捷键。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    }
+
+                    switch action {
+                    case .shortcut:
+                        EmptyView()
                     case .file:
                         LabeledContent("文件") {
                             HStack {
@@ -253,6 +259,13 @@ struct AssignmentEditor: View {
         .onChange(of: gesture) { newValue in
             if let required = AssignmentRules.requiredAction(for: newValue, kind: kind) {
                 action = .builtIn(required)
+            }
+        }
+        .onChange(of: action) { newValue in
+            // A recorded shortcut is only staged for saving in shortcut mode.
+            // Leaving that mode must not make an old value look active.
+            if newValue != .shortcut {
+                recorder.field.clearShortcut()
             }
         }
         .alert("替换已有手势分配？", isPresented: $confirmingReplace) {
