@@ -69,6 +69,7 @@ compile_app() {
         -parse-as-library -O -wmo -module-name JitouchModern \
         -import-objc-header "$repo_root/modern/settings/ui/JTSwiftBridge.h" \
         -Xcc -I"$repo_root/modern/settings" -Xcc -I"$repo_root/modern/engine" \
+        -Xcc -I"$repo_root/prefpane" \
         -emit-objc-header-path "$objects/JitouchModern-Swift.h" \
         -emit-module-path "$objects/JitouchModern.swiftmodule" \
         -c "$repo_root"/modern/settings/ui/*.swift -o "$objects/settings-ui-swift.o"
@@ -97,7 +98,8 @@ compile_app() {
         "$repo_root/jitouch/Jitouch/GestureWindow.m" \
         "$repo_root/jitouch/Jitouch/GestureView.m" \
         "$repo_root/jitouch/Jitouch/SizeHistory.m" \
-        "$repo_root/jitouch/Jitouch/KeyUtility.m"; do
+        "$repo_root/jitouch/Jitouch/KeyUtility.m" \
+        "$repo_root/prefpane/GesturePreviewView.m"; do
         name="engine-$(basename "${source%.m}").o"
         "$clang" "${common[@]}" -fno-objc-arc -fobjc-weak -fobjc-exceptions \
             -Wno-deprecated-declarations -include "$repo_root/jitouch/Jitouch/Jitouch_Prefix.pch" \

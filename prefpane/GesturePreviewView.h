@@ -35,6 +35,7 @@ typedef struct {
 
 - (id)initWithDevice:(int)aDevice;
 - (void)create:(NSString*)gesture forDevice:(int)aDevice;
+- (BOOL)hasGesture;
 - (void)startTimer;
 - (void)stopTimer;
 

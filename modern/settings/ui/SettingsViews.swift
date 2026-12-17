@@ -440,6 +440,7 @@ struct AssignmentRow: View {
     let assignment: Assignment
     let edit: (Assignment) -> Void
     let delete: () -> Void
+    @State private var showingPreview = false
 
     private var warning: String? {
         if AssignmentRules.isBlockedByDragProtection(assignment.gesture, kind: kind,
@@ -455,16 +456,37 @@ struct AssignmentRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            GestureGlyph(gesture: assignment.gesture, kind: kind)
-                .foregroundStyle(assignment.isEnabled ? Color.accentColor : Color.secondary)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(assignment.gesture)
-                if let warning {
-                    Label(warning, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
+            HStack(spacing: 10) {
+                GestureGlyph(gesture: assignment.gesture, kind: kind)
+                    .foregroundStyle(assignment.isEnabled ? Color.accentColor : Color.secondary)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(assignment.gesture)
+                    if let warning {
+                        Label(warning, systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
                 }
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+            .onHover { hovering in
+                if GesturePreviewSupport.supports(assignment.gesture, kind: kind) {
+                    showingPreview = hovering
+                } else if hovering {
+                    showingPreview = false
+                }
+            }
+            .popover(isPresented: $showingPreview, arrowEdge: .leading) {
+                GesturePreviewBubble(
+                    gesture: assignment.gesture,
+                    kind: kind,
+                    mirrored: model.integer(
+                        kind == .magicMouse ? "MMHanded" : "Handed",
+                        default: 0
+                    ) != 0
+                )
             }
             Spacer(minLength: 12)
             Text(AssignmentRules.describe(command: assignment.command))

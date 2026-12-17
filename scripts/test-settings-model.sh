@@ -21,6 +21,7 @@ done
 "$swiftc" -target arm64-apple-macos13.0 -sdk "$sdk" -swift-version 5 \
     -import-objc-header "$repo_root/modern/settings/ui/JTSwiftBridge.h" \
     -Xcc -I"$repo_root/modern/settings" -Xcc -I"$repo_root/modern/engine" \
+    -Xcc -I"$repo_root/prefpane" \
     "$repo_root/modern/settings/ui/AssignmentRules.swift" \
     "$repo_root/modern/settings/ui/SettingsModel.swift" \
     "$repo_root/tests/SettingsModelTests/main.swift" \

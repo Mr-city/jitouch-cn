@@ -1042,6 +1042,12 @@ static void setFGx(FingerGesture *out, float x1, float y1, float x2, float y2, f
 - (void)create:(NSString*)gesture forDevice:(int)aDevice {
     [self setGes:gesture];
     device = aDevice;
+    // A preview view may be reused when the hovered row changes. Clear the
+    // previous hand shape (including hg.type, which selects stroke vs. hand
+    // rendering) and restart the animation from the first frame.
+    memset(&hg, 0, sizeof(hg));
+    counter = 0;
+    lastI = 0;
 
     if (device == 0) {
 
@@ -1113,15 +1119,27 @@ static void setFGx(FingerGesture *out, float x1, float y1, float x2, float y2, f
             [self createFourSwipeLeft];
         } else if ([gesture isEqualToString:@"Four-Swipe-Right"]) {
             [self createFourSwipeRight];
+        } else if ([gesture isEqualToString:@"Left-Side Scroll"] ||
+                   [gesture isEqualToString:@"Left-Side Volume Scrub"]) {
+            [self createLeftSideScroll];
+        } else if ([gesture isEqualToString:@"Right-Side Scroll"] ||
+                   [gesture isEqualToString:@"Right-Side Volume Scrub"]) {
+            [self createRightSideScroll];
         } else if ([gesture isEqualToString:@"All Unassigned Gestures"]) {
 
         } else {
-            [self performSelector:NSSelectorFromString([NSString stringWithFormat:@"create%@",
-            [[[[gesture stringByReplacingOccurrencesOfString:@" " withString:@""]
-             stringByReplacingOccurrencesOfString:@"-" withString:@""]
-             stringByReplacingOccurrencesOfString:@"/" withString:@"S"]
-             stringByReplacingOccurrencesOfString:@"\\" withString:@"BS"]
-            ])];
+            // Letters and drawing strokes are dispatched by name. Check that
+            // the selector exists so a newly added assignment can never crash
+            // the settings window merely by being hovered.
+            NSString *selectorName = [NSString stringWithFormat:@"create%@",
+                [[[[gesture stringByReplacingOccurrencesOfString:@" " withString:@""]
+                 stringByReplacingOccurrencesOfString:@"-" withString:@""]
+                 stringByReplacingOccurrencesOfString:@"/" withString:@"S"]
+                 stringByReplacingOccurrencesOfString:@"\\" withString:@"BS"]];
+            SEL action = NSSelectorFromString(selectorName);
+            if ([self respondsToSelector:action]) {
+                [self performSelector:action];
+            }
         }
 
     } else {
@@ -1174,6 +1192,11 @@ static void setFGx(FingerGesture *out, float x1, float y1, float x2, float y2, f
 
         }
     }
+    [self setNeedsDisplay:YES];
+}
+
+- (BOOL)hasGesture {
+    return hg.n > 0;
 }
 
 - (void) handleTimer: (NSTimer *) timer {
@@ -1181,14 +1204,20 @@ static void setFGx(FingerGesture *out, float x1, float y1, float x2, float y2, f
 }
 
 - (void)startTimer {
-    timer = [NSTimer scheduledTimerWithTimeInterval:0.0175 target:self selector:@selector(handleTimer:) userInfo:nil repeats:YES];
+    [timer invalidate];
+    // Common modes keep the preview moving while an event-tracking loop (for
+    // example a scroll or mouse drag) is active.
+    timer = [NSTimer timerWithTimeInterval:0.0175 target:self selector:@selector(handleTimer:) userInfo:nil repeats:YES];
+    [[NSRunLoop mainRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
 }
 
 - (void)stopTimer {
     [timer invalidate];
+    timer = nil;
 }
 
 - (void)dealloc {
+    [timer invalidate];
     [ges release];
     [super dealloc];
 }

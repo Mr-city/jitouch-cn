@@ -25,10 +25,21 @@ SwiftUI's `@State` as a `SwiftUIMacros.StateMacro` but the CLT toolchain does
 not ship that macro plugin. Set `JITOUCH_SDK=/path/to/MacOSX.sdk` to pin one
 explicitly.
 
+## Hover gesture hints
+
+The original preference pane animated a hand or stroke when the pointer rested
+on a gesture row. The first SwiftUI port dropped that behavior and showed only
+static symbols. The restored version reuses the official
+`prefpane/GesturePreviewView` renderer inside a hover popover
+(`modern/settings/ui/GesturePreview.swift`), honours the left/right hand
+preference, covers scroll and side-scrub gestures, and guards unknown gesture
+names. `tools/GesturePreviewProbe.m` is run by `make test` to check all 93
+built-in animation mappings and confirm each paints frames.
+
 ## Local build
 
 ```sh
 make          # build/build/Jitouch Modern.app (native arm64, ad-hoc signed)
 make verify   # check bundle identity and signature
-make test     # run the policy / settings / engine regression tests
+make test     # run the policy / settings / engine / gesture-preview tests
 ```
