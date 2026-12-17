@@ -148,6 +148,16 @@ final class GesturePreviewAnchorView: NSView {
     var onFrameChange: ((String, NSRect) -> Void)?
     private var lastReported = NSRect.null
 
+    /// Always compute from the view's current window geometry. SwiftUI can
+    /// move rows during layout, scrolling or pane switches without notifying
+    /// the embedded NSView, so a cached rectangle may belong to an older row
+    /// position (the arrow then points one row too low).
+    var currentScreenFrame: NSRect? {
+        guard let window, bounds.width > 0, bounds.height > 0 else { return nil }
+        let inWindow = convert(bounds, to: nil)
+        return window.convertToScreen(inWindow)
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         reportFrame()
@@ -159,9 +169,7 @@ final class GesturePreviewAnchorView: NSView {
     }
 
     func reportFrame() {
-        guard let window, bounds.width > 0, bounds.height > 0 else { return }
-        let inWindow = convert(bounds, to: nil)
-        let onScreen = window.convertToScreen(inWindow)
+        guard let onScreen = currentScreenFrame else { return }
         guard !NSEqualRects(onScreen, lastReported) else { return }
         lastReported = onScreen
         onFrameChange?(previewKey, onScreen)
@@ -176,13 +184,23 @@ struct GesturePreviewAnchor: NSViewRepresentable {
         let view = GesturePreviewAnchorView()
         view.previewKey = key
         view.onFrameChange = onFrameChange
+        GesturePreviewController.shared.registerAnchor(view, key: key)
         return view
     }
 
     func updateNSView(_ view: GesturePreviewAnchorView, context: Context) {
+        let previousKey = view.previewKey
         view.previewKey = key
         view.onFrameChange = onFrameChange
+        if previousKey != key {
+            GesturePreviewController.shared.unregisterAnchor(view, key: previousKey)
+            GesturePreviewController.shared.registerAnchor(view, key: key)
+        }
         view.reportFrame()
+    }
+
+    static func dismantleNSView(_ view: GesturePreviewAnchorView, coordinator: ()) {
+        GesturePreviewController.shared.unregisterAnchor(view, key: view.previewKey)
     }
 }
 
@@ -213,6 +231,10 @@ final class GesturePreviewController: NSObject {
     private var panel: GesturePreviewPanel?
     private var currentKey: String?
     private var rowFrames: [String: NSRect] = [:]
+    private struct WeakAnchor {
+        weak var view: GesturePreviewAnchorView?
+    }
+    private var anchorViews: [String: WeakAnchor] = [:]
 
     private override init() {
         super.init()
@@ -233,6 +255,20 @@ final class GesturePreviewController: NSObject {
         rowFrames[key] = frame
     }
 
+    func registerAnchor(_ view: GesturePreviewAnchorView, key: String) {
+        precondition(Thread.isMainThread)
+        anchorViews[key] = WeakAnchor(view: view)
+        updateRowFrame(key: key, frame: view.currentScreenFrame ?? .null)
+    }
+
+    func unregisterAnchor(_ view: GesturePreviewAnchorView, key: String) {
+        precondition(Thread.isMainThread)
+        if anchorViews[key]?.view === view {
+            anchorViews.removeValue(forKey: key)
+            rowFrames.removeValue(forKey: key)
+        }
+    }
+
     func removeRowFrame(key: String) {
         precondition(Thread.isMainThread)
         rowFrames.removeValue(forKey: key)
@@ -246,8 +282,12 @@ final class GesturePreviewController: NSObject {
 
         let height = Self.panelHeight(for: kind)
         let pointer = NSEvent.mouseLocation
-        // Fallback only if geometry has not been reported yet.
-        let row = rowFrames[key] ?? NSRect(x: pointer.x, y: pointer.y, width: 1, height: 1)
+        // Query the live NSView geometry at the moment of hover; cached frames
+        // can lag behind a layout or scroll and make the arrow point at the
+        // neighbouring row.
+        let row = anchorViews[key]?.view?.currentScreenFrame
+            ?? rowFrames[key]
+            ?? NSRect(x: pointer.x, y: pointer.y, width: 1, height: 1)
         let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let edgePadding: CGFloat = 8

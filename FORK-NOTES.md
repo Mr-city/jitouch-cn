@@ -39,7 +39,10 @@ before the row receives it. Each hover area embeds an invisible AppKit anchor
 that reports its screen rectangle; the preview card is placed immediately to
 the left of that row (or on the right at the screen edge) and its rounded
 speech-bubble shape has a small triangular pointer aimed at the row's centre
-line. It no longer follows the pointer or covers the gesture list. Rows also
+line. The row geometry is queried live from that anchor view at hover time
+(not from a cached rectangle that can lag after layout changes), so the arrow
+tracks the row that is actually being hovered. It no longer follows the
+pointer or covers the gesture list. Rows also
 expose an explicit 编辑 button and accept double-click on the gesture name,
 action text and the row itself. `tools/GesturePreviewProbe.m` is run by
 `make test` to check all 93 built-in animation mappings and confirm each paints
