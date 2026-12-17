@@ -55,7 +55,17 @@ released, so the click landed in the newly opened tab and selected images or
 controls under the pointer. Ownership now lasts until every contact lifts;
 the post-release grace window starts from that final lift.
 
-## Local build
+## Custom keyboard shortcuts
++
++The assignment editor now opens with `键盘快捷键（自定义）` selected for new
++gestures, so the recorder field is immediately visible. Custom shortcut,
++open-file and open-web actions are listed first in the action picker, ahead of
++the built-in actions. A recorded chord is stored with `IsAction = false`,
++`ModifierFlags` and `KeyCode`, and the engine sends exactly those keys through
++the session instead of running a built-in tab/window action. Existing
++assignments are not changed until edited explicitly.
++
++## Local build
 
 ```sh
 make          # build/build/Jitouch Modern.app (native arm64, ad-hoc signed)

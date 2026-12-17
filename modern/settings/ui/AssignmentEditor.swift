@@ -92,7 +92,10 @@ struct AssignmentEditor: View {
     @State private var application: AppChoice = .all
     @State private var extraApps: [AppChoice] = []
     @State private var gesture = ""
-    @State private var action: ActionChoice = .builtIn("-")
+    // Most people open this sheet to bind a gesture to their own shortcut.
+    // Start there so the recorder is immediately visible instead of hiding it
+    // at the bottom of the built-in action list.
+    @State private var action: ActionChoice = .shortcut
     @State private var filePath = ""
     @State private var urlText = ""
     @State private var enabled = true
@@ -172,13 +175,13 @@ struct AssignmentEditor: View {
 
                 Section {
                     Picker("执行动作", selection: $action) {
+                        Text("键盘快捷键（自定义）").tag(ActionChoice.shortcut)
+                        Text("打开文件").tag(ActionChoice.file)
+                        Text("打开网页").tag(ActionChoice.url)
+                        Divider()
                         ForEach(actionOptions, id: \.self) { name in
                             Text(AssignmentRules.actionTitle(name)).tag(ActionChoice.builtIn(name))
                         }
-                        Divider()
-                        Text("键盘快捷键").tag(ActionChoice.shortcut)
-                        Text("打开文件").tag(ActionChoice.file)
-                        Text("打开网页").tag(ActionChoice.url)
                     }
                     .disabled(requiredAction != nil)
 
@@ -188,6 +191,9 @@ struct AssignmentEditor: View {
                             ShortcutRecorderView(field: recorder.field)
                                 .frame(width: 180, height: 22)
                         }
+                        Text("点击输入框后直接按下你的组合键，Jitouch 会原样发送这个快捷键，不套用内置动作逻辑。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     case .file:
                         LabeledContent("文件") {
                             HStack {
