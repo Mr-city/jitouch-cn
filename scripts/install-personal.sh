@@ -6,14 +6,9 @@ repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 source_app="${BUILD_DIR:-$repo_root/build}/Jitouch Modern.app"
 applications_dir="$HOME/Applications"
 installed_app="$applications_dir/Jitouch Modern.app"
-previous_personal_app="$applications_dir/Jitouch.app"
-support_dir="$HOME/Library/Application Support/Jitouch Modern"
-app_backups_dir="$support_dir/App Backups"
-agent_backups_dir="$support_dir/LaunchAgent Backups"
 agents_dir="$HOME/Library/LaunchAgents"
 agent="$agents_dir/com.jitouch.JitouchModern.agent.plist"
 legacy_agent="$agents_dir/com.jitouch.Jitouch.plist"
-stamp="$(date +%Y%m%d-%H%M%S)"
 auto_start="${AUTO_START:-1}"
 
 [[ -d "$source_app" ]] || { printf 'error: build Jitouch Modern.app first\n' >&2; exit 1; }
@@ -38,21 +33,14 @@ if pgrep -f '/Jitouch Modern\.app/Contents/MacOS/Jitouch Modern$' >/dev/null 2>&
     fi
 fi
 
-mkdir -p "$applications_dir" "$agents_dir" "$app_backups_dir" "$agent_backups_dir"
+mkdir -p "$applications_dir" "$agents_dir"
 if [[ -e "$installed_app" ]]; then
-    mv "$installed_app" "$app_backups_dir/Jitouch Modern.backup-$stamp.app"
-    printf 'backed up existing app in Application Support as Jitouch Modern.backup-%s.app\n' "$stamp"
+    # Do not keep old bundles as *.app copies: LaunchServices/Spotlight indexes
+    # them as real applications, which makes Launchpad show one extra Jitouch
+    # icon per reinstall. The installed app is reproducible from source/build.
+    rm -rf -- "$installed_app"
 fi
 cp -R "$source_app" "$installed_app"
-
-# Migrate the first modernization build, which reused the legacy identity. Keep
-# it as a recoverable backup so LaunchServices no longer sees two personal apps
-# with the old bundle identifier.
-if [[ -d "$previous_personal_app" ]] &&
-   [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$previous_personal_app/Contents/Info.plist" 2>/dev/null || true)" == com.jitouch.Jitouch ]]; then
-    mv "$previous_personal_app" "$app_backups_dir/Jitouch.previous-modern-$stamp.app"
-    printf 'backed up the previous personal build in Application Support as Jitouch.previous-modern-%s.app\n' "$stamp"
-fi
 
 # Stop the legacy job when present, but leave its plist untouched so the old
 # installation remains recoverable and distinguishable from this one.
@@ -64,7 +52,6 @@ launchctl bootout "gui/$UID/com.jitouch.Jitouch.agent" >/dev/null 2>&1 || {
 launchctl bootout "gui/$UID/com.jitouch.Jitouch" >/dev/null 2>&1 || true
 
 if [[ -e "$agent" ]]; then
-    cp -p "$agent" "$agent_backups_dir/com.jitouch.JitouchModern.agent.plist.backup-$stamp"
     launchctl bootout "gui/$UID" "$agent" >/dev/null 2>&1 || true
 fi
 
@@ -86,6 +73,4 @@ else
     launchctl disable "gui/$UID/com.jitouch.JitouchModern.agent"
     printf 'installed %s in trial mode; it was not launched and login launch remains disabled\n' "$installed_app"
 fi
-printf 'legacy preference pane and preferences were preserved\n'
-printf 'the legacy launch-agent plist was preserved and only its loaded job was stopped\n'
-printf 'the previous Jitouch Modern launch agent was backed up before replacement when present\n'
+printf 'gesture preferences were preserved; replaced app and agent are not copied into Application Support\n'

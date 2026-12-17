@@ -70,6 +70,10 @@ until edited explicitly and saved.
 
 ## Local build
 
+`make install` replaces `~/Applications/Jitouch Modern.app` in place. It no
+longer copies old bundles into Application Support because LaunchServices and
+Spotlight indexed those `*.backup-*.app` copies as additional applications.
+
 ```sh
 make          # build/build/Jitouch Modern.app (native arm64, ad-hoc signed)
 make verify   # check bundle identity and signature

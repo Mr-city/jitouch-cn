@@ -27,7 +27,7 @@ Other useful targets:
 ```sh
 make probe          # enumerate multitouch devices through the private framework
 make engine-smoke   # compile/link only the legacy engine diagnostic
-make install        # back up an existing personal app, install, start at login
+make install        # replace the installed app in place, start at login
 make uninstall      # move only this personal app/login item to Trash
 make clean
 ```
@@ -38,6 +38,9 @@ legacy job but does not overwrite or delete its
 `~/Library/LaunchAgents/com.jitouch.Jitouch.plist`. The legacy preference pane
 and saved `com.jitouch.Jitouch` preferences are not removed. Uninstall is
 recoverable through Trash and affects only the modern app and login item.
+Reinstalling replaces the app and agent plist in place; it no longer leaves
+timestamped `*.app` or plist copies in Application Support. Old `.app` backups
+were indexed by LaunchServices and appeared as duplicate icons in Launchpad.
 
 The modern app deliberately uses bundle identifier `com.jitouch.JitouchModern`
 so macOS Accessibility can distinguish it from the Developer-ID-signed legacy
