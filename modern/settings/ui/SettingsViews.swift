@@ -551,9 +551,10 @@ struct AssignmentRow: View {
             Button {
                 requestEdit()
             } label: {
-                Label("编辑", systemImage: "pencil")
+                Image(systemName: "pencil")
             }
             .buttonStyle(.borderless)
+            .accessibilityLabel("编辑")
             .help("编辑这个手势分配")
         }
         .opacity(assignment.isEnabled ? 1 : 0.6)
